@@ -10,7 +10,11 @@
 
 ![Two connected clients showing the same watchlist updating in real time](docs/assets/demo.gif)
 
-*Demo animation (seeded titles, generated frames): add a movie on one client and it appears on every other client instantly — no refresh. A captioned video version with subtle SFX is planned; see [docs/demo.md](docs/demo.md).*
+*Real screen capture (not an illustration): two separate browser clients
+side by side against a locally running server. Client A searches the local
+fallback dataset and adds Inception; it appears on Client B instantly, B
+marks it watched, and the green check syncs back to A. Burned-in captions
+narrate each step; capture notes in [docs/demo.md](docs/demo.md).*
 
 ## Highlights
 
@@ -72,7 +76,7 @@ Honest list, by design or by scope:
 | Search (keyless + local fallback) | Supported |
 | Render one-command deploy | Supported |
 | Persistence / accounts / rooms | Planned |
-| Captioned demo video with SFX | Planned |
+| Captioned demo video | Supported (real capture; SFX not included) |
 
 ## Tests
 
