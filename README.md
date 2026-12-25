@@ -1,6 +1,11 @@
 # Movie Sync
 
-A real-time movie watchlist application that allows users to search, add, and track movies they want to watch. The application supports real-time synchronization across multiple clients using Socket.io.
+Real-time shared movie watchlist — search, add, and mark movies watched,
+synced instantly across every connected client via Socket.io.
+React 19 + Vite frontend, Node/Express backend, one-command Render deploy.
+
+> No API keys needed: search runs server-side (keyless endpoint + local
+> fallback dataset in `server/richData.js`). Only env var: `PORT` (optional).
 
 ## Features
 
