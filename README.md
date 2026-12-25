@@ -1,117 +1,90 @@
 # Movie Sync
 
-Real-time shared movie watchlist — search, add, and mark movies watched,
-synced instantly across every connected client via Socket.io.
-React 19 + Vite frontend, Node/Express backend, one-command Render deploy.
+**One shared movie watchlist, synced live across every connected screen — no accounts, no API keys.**
 
-> No API keys needed: search runs server-side (keyless endpoint + local
-> fallback dataset in `server/richData.js`). Only env var: `PORT` (optional).
+[![CI](https://github.com/WissemJRIDI/movie_sync/actions/workflows/ci.yml/badge.svg)](https://github.com/WissemJRIDI/movie_sync/actions/workflows/ci.yml)
+![Node](https://img.shields.io/badge/node-%5E20.19%20%7C%7C%20%3E%3D22.12-brightgreen)
+![License](https://img.shields.io/badge/license-ISC-blue)
 
-## Features
+[Quick start](#quick-start) · [How it works](#how-it-works) · [Limitations](#limitations) · [Changelog](CHANGELOG.md) · [Report a bug](https://github.com/WissemJRIDI/movie_sync/issues/new/choose)
 
-- **Real-time Synchronization:** Updates are instantly reflected across all connected clients.
-- **Movie Search:** Search for movies using a combined local database and external API.
-- **Watchlist Management:** Add movies, mark them as watched, and remove them from the list.
-- **Rich Data:** Automatically fetches movie details like posters, years, and cast members.
+![Two connected clients showing the same watchlist updating in real time](docs/assets/demo.gif)
 
-## Tech Stack
+*Demo animation (seeded titles, generated frames): add a movie on one client and it appears on every other client instantly — no refresh. A captioned video version with subtle SFX is planned; see [docs/demo.md](docs/demo.md).*
 
-- **Frontend:** React 19, Vite, Socket.io-client
-- **Backend:** Node.js, Express, Socket.io, Axios
-- **Styling:** CSS Variables, Responsive Design
+## Highlights
 
-## Prerequisites
+- **Real-time sync** — add, remove, and mark watched; every client updates via Socket.io broadcast.
+- **Search without keys** — server-side search against a keyless endpoint, with a local fallback dataset (`server/richData.js`) so search still works offline.
+- **Rich results** — posters, year, and cast where the source provides them.
+- **Zero-config deploy** — one Render blueprint (`render.yaml`); the server serves the built client.
+- **Tested socket layer** — handshake, add/remove/toggle, and input-hardening covered by `node:test`.
 
-- Node.js (^20.19.0 or >=22.12.0, as required by Vite 7)
-- npm (Node Package Manager)
+## Quick start
 
-## Installation
+Requires Node `^20.19.0 || >=22.12.0`.
 
-1. Clone the repository.
-2. Install dependencies for both client and server:
+```bash
+git clone https://github.com/WissemJRIDI/movie_sync.git
+cd movie_sync
+npm run install-all
+npm run build
+npm start          # http://localhost:3000
+```
 
-   ```bash
-   npm run install-all
-   ```
+Open the URL in two browser windows: add a movie in one, watch it land in the other.
 
-   Or manually:
+Development mode (hot reload): `npm start` in one terminal, `cd client && npm run dev` in another (Vite on http://localhost:5173).
 
-   ```bash
-   cd client && npm install
-   cd ../server && npm install
-   ```
+## How it works
 
-## Usage
+```mermaid
+flowchart LR
+  A[React client] -- search_movie --> S[Express + Socket.io server]
+  B[React client] -- add / remove / toggle --> S
+  S -- broadcast movie_added / removed / updated --> A
+  S -- broadcast --> B
+  S --> K[Keyless search endpoint]
+  S --> F[Local fallback dataset]
+  S --> M[(In-memory watchlist)]
+```
 
-### Development
+The server owns the single shared list. Clients emit intents (`search_movie`, `add_movie`, `remove_movie`, `toggle_watched`); the server validates, mutates, and broadcasts the result to everyone, including the sender — so all screens converge on the same state. Full event reference: [docs/architecture.md](docs/architecture.md).
 
-To run the application in development mode, you need to start both the client and server.
+## Deploy
 
-1. Start the backend server:
+Render: create a Web Service from this repo — `render.yaml` is detected automatically (build `npm run build:render`, start `npm start`). Any Node host works the same way; the only environment variable is `PORT` (optional, default 3000).
 
-   ```bash
-   npm start
-   ```
+## Limitations
 
-   The server will start on `http://localhost:3000`.
+Honest list, by design or by scope:
 
-2. In a new terminal, start the frontend client:
+- **In-memory, single shared list.** No accounts, no rooms, no persistence — the watchlist resets when the server restarts, and everyone connected sees the same list.
+- **Search quality depends on the keyless endpoint.** If it is unreachable, results come from the small local fallback dataset only.
+- **Single instance.** Socket.io state is process-local; horizontal scaling would need a shared adapter and a real store.
+- **No auth.** Anyone who can reach the server can edit the list. Fine for a living room, not for the open internet without a gate in front.
 
-   ```bash
-   cd client
-   npm run dev
-   ```
+## Status
 
-   The client will be available at the URL provided by Vite (usually `http://localhost:5173`).
-
-### Production
-
-To build and serve the application for production:
-
-1. Build the client:
-
-   ```bash
-   npm run build
-   ```
-
-2. Start the server (which serves the built client):
-
-   ```bash
-   npm start
-   ```
-
-   Access the application at `http://localhost:3000`.
-
-## Deploy to Render
-
-This repository includes a `render.yaml` file for easy deployment on Render.
-
-1. Create a new **Web Service** on Render.
-2. Connect your GitHub repository.
-3. Render will automatically detect the `render.yaml` file and configure the service.
-4. Click **Create Web Service**.
-
-Alternatively, manually configure:
-
-- **Build Command:** `npm run build:render`
-- **Start Command:** `npm start`
-
-## Project Structure
-
-- `client/`: React frontend application.
-- `server/`: Node.js backend server.
-- `server/richData.js`: Local fallback data for movie searches.
+| Capability | State |
+|---|---|
+| Real-time add / remove / mark watched | Supported |
+| Search (keyless + local fallback) | Supported |
+| Render one-command deploy | Supported |
+| Persistence / accounts / rooms | Planned |
+| Captioned demo video with SFX | Planned |
 
 ## Tests
 
-```sh
+```bash
 npm test                    # server socket tests (node:test)
 cd client && npm run lint   # ESLint
+cd client && npm run build  # production build
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), and
-[CHANGELOG.md](CHANGELOG.md). Note the watchlist is in-memory and shared
-by all connected clients (no accounts); it resets when the server restarts.
+## Contributing
+
+Issues and PRs welcome — see [CONTRIBUTING.md](CONTRIBUTING.md). Security reports: [SECURITY.md](SECURITY.md).
 
 ## License
 
