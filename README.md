@@ -22,7 +22,7 @@ React 19 + Vite frontend, Node/Express backend, one-command Render deploy.
 
 ## Prerequisites
 
-- Node.js (v16.0.0 or higher)
+- Node.js (^20.19.0 or >=22.12.0, as required by Vite 7)
 - npm (Node Package Manager)
 
 ## Installation
@@ -102,6 +102,17 @@ Alternatively, manually configure:
 - `server/`: Node.js backend server.
 - `server/richData.js`: Local fallback data for movie searches.
 
+## Tests
+
+```sh
+npm test                    # server socket tests (node:test)
+cd client && npm run lint   # ESLint
+```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), and
+[CHANGELOG.md](CHANGELOG.md). Note the watchlist is in-memory and shared
+by all connected clients (no accounts); it resets when the server restarts.
+
 ## License
 
-ISC
+ISC — see [LICENSE](LICENSE).

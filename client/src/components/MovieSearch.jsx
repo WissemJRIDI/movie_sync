@@ -12,11 +12,14 @@ function MovieSearch({ isOpen, onClose, onSearch, results, onAdd }) {
             }, 500);
             return () => clearTimeout(timeoutId);
         }
-    }, [query]);
+    }, [query, onSearch]);
 
-    useEffect(() => {
+    // Clear the spinner when new results arrive (adjust-state-on-prop-change).
+    const [seenResults, setSeenResults] = useState(results);
+    if (results !== seenResults) {
+        setSeenResults(results);
         if (results) setSearching(false);
-    }, [results]);
+    }
 
     if (!isOpen) return null;
 

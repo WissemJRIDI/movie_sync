@@ -3,13 +3,18 @@ const http = require('http');
 const { Server } = require('socket.io');
 const cors = require('cors');
 const axios = require('axios');
+const path = require('path');
 const richMovies = require('./richData');
 
 const app = express();
 app.use(cors());
 
-// Serve static files from the React client
-app.use(express.static('../client/dist'));
+app.get('/healthz', (req, res) => res.json({ ok: true }));
+
+// Serve static files from the React client (path relative to this file,
+// not the process cwd, so `node server/index.js` works from the repo root)
+const clientDist = path.join(__dirname, '..', 'client', 'dist');
+app.use(express.static(clientDist));
 
 const server = http.createServer(app);
 const io = new Server(server, {
@@ -30,7 +35,7 @@ io.on('connection', (socket) => {
 
     // Search Event
     socket.on('search_movie', async (query) => {
-        if (!query) return;
+        if (typeof query !== 'string' || !query.trim() || query.length > 100) return;
         const lowerQuery = query.toLowerCase();
 
         // 1. Check Local Rich Data
@@ -41,7 +46,7 @@ io.on('connection', (socket) => {
         // 2. Fetch from External Free API
         let apiMatches = [];
         try {
-            const response = await axios.get(`https://imdb.iamidiotareyoutoo.com/search?q=${encodeURIComponent(query)}`);
+            const response = await axios.get(`https://imdb.iamidiotareyoutoo.com/search?q=${encodeURIComponent(query)}`, { timeout: 5000 });
             if (response.data && response.data.description) {
                 apiMatches = response.data.description.map(item => ({
                     id: item['#IMDB_ID'],
@@ -74,17 +79,28 @@ io.on('connection', (socket) => {
     });
 
     socket.on('add_movie', (movie) => {
-        // Basic validation
-        if (!movie || !movie.title) return;
-
-        // Check if already in list
-        if (movies.some(m => m.id === movie.id)) return;
-
-        // Add timestamp and defaults
+        // Whitelist + cap untrusted input: this list is broadcast to everyone.
+        if (!movie || typeof movie !== 'object') return;
+        if (typeof movie.title !== 'string' || !movie.title.trim() || movie.title.length > 200) return;
+        if (movies.length >= 500) return;
+        const str = (v, max) => (typeof v === 'string' && v.length <= max ? v : null);
+        const id = str(movie.id, 64) || `local-${Date.now()}`;
+        if (movies.some(m => m.id === id)) return;
         const newMovie = {
+            id,
+            title: movie.title.trim(),
+            year: str(movie.year, 16),
+            poster: str(movie.poster, 500),
+            backdrop: str(movie.backdrop, 500),
+            overview: str(movie.overview, 2000),
+            cast: Array.isArray(movie.cast)
+                ? movie.cast.filter(c => typeof c === 'string').slice(0, 20).map(c => c.slice(0, 100))
+                : [],
+            trailer: str(movie.trailer, 500),
+            rating: str(movie.rating, 16),
+            isApi: movie.isApi === true,
             watched: false,
-            addedAt: new Date().toISOString(),
-            ...movie
+            addedAt: new Date().toISOString()
         };
 
         movies.push(newMovie);
@@ -111,10 +127,14 @@ io.on('connection', (socket) => {
 
 // Handle React routing, return all requests to React app
 app.get(/.*/, (req, res) => {
-    res.sendFile(require('path').resolve(__dirname, '../client/dist', 'index.html'));
+    res.sendFile(path.join(clientDist, 'index.html'));
 });
 
-const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => {
-    console.log(`Server running on port ${PORT}`);
-});
+if (require.main === module) {
+    const PORT = process.env.PORT || 3000;
+    server.listen(PORT, () => {
+        console.log(`Server running on port ${PORT}`);
+    });
+}
+
+module.exports = { app, server, io };

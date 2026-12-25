@@ -1,12 +1,9 @@
 import React from 'react';
 
-// Simple helper to extract youtube ID
-const getYoutubeId = (url) => {
-    if (!url) return null;
-    const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
-    const match = url.match(regExp);
-    return (match && match[2].length === 11) ? match[2] : null;
-};
+// Only embed trailers from YouTube's embed host; movie data is
+// client-supplied, so an arbitrary iframe src must never render.
+const isYoutubeEmbed = (url) =>
+    typeof url === 'string' && /^https:\/\/(www\.)?youtube(-nocookie)?\.com\/embed\/[\w-]+/.test(url);
 
 function MovieDetails({ movie, onClose, onDelete, onToggle }) {
     if (!movie) return null;
@@ -140,7 +137,7 @@ function MovieDetails({ movie, onClose, onDelete, onToggle }) {
                                 </div>
                             )}
 
-                            {movie.trailer && (
+                            {isYoutubeEmbed(movie.trailer) && (
                                 <div>
                                     <h3 style={{ marginBottom: '10px', color: 'var(--text-secondary)', fontSize: '0.9rem', textTransform: 'uppercase' }}>Trailer</h3>
                                     <div style={{ position: 'relative', paddingBottom: '56.25%', height: 0, borderRadius: '12px', overflow: 'hidden', background: 'black' }}>

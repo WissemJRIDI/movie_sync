@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import io from 'socket.io-client';
 import Header from './components/Header';
 import MovieList from './components/MovieList';
@@ -47,9 +47,9 @@ function App() {
     };
   }, [selectedMovie]);
 
-  const handleSearch = (query) => {
+  const handleSearch = useCallback((query) => {
     socket.emit('search_movie', query);
-  };
+  }, []);
 
   const handleAddMovie = (movie) => {
     socket.emit('add_movie', movie);
